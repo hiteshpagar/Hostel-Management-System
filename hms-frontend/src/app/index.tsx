@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { StatCard } from '@/components/ui/StatCard';
 import { dashboardApi } from '@/services/api';
+import LoginScreen from './login';
+import ChangePasswordScreen from './change-password';
 import {
   HostelDashboardStats,
   StudentDashboardStats,
@@ -29,23 +29,18 @@ export default function HomeScreen() {
   const [loadingStats, setLoadingStats] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-
-    if (user?.mustChangePassword) {
-      router.replace('/change-password');
-      return;
-    }
+    if (!isAuthenticated || !user || user.mustChangePassword) return;
 
     const loadStats = async () => {
       setLoadingStats(true);
       try {
-        if (user?.role === 'ROLE_SUPER_ADMIN') {
+        if (user.role === 'ROLE_SUPER_ADMIN') {
           const data = await dashboardApi.getSuperAdminStats();
           setSuperAdminStats(data);
-        } else if (user?.role === 'ROLE_STUDENT') {
+        } else if (user.role === 'ROLE_STUDENT') {
           const data = await dashboardApi.getStudentStats();
           setStudentStats(data);
-        } else if (user?.hostelId) {
+        } else if (user.hostelId) {
           const data = await dashboardApi.getHostelStats(user.hostelId);
           setHostelStats(data);
         }
@@ -68,24 +63,14 @@ export default function HomeScreen() {
     );
   }
 
+  // Not logged in -> Show Login Screen directly!
   if (!isAuthenticated || !user) {
-    return (
-      <View style={styles.centerContainer}>
-        <Card style={styles.guestCard}>
-          <Text style={styles.guestIcon}>🏢</Text>
-          <Text style={styles.guestTitle}>Hostel Management System</Text>
-          <Text style={styles.guestSubtitle}>
-            Welcome to the SaaS HMS portal. Please sign in with your credentials to access your dashboard.
-          </Text>
-          <Button
-            title="Sign In to Portal"
-            onPress={() => router.push('/login')}
-            size="lg"
-            style={styles.signInBtn}
-          />
-        </Card>
-      </View>
-    );
+    return <LoginScreen />;
+  }
+
+  // Mandatory password change screen
+  if (user.mustChangePassword) {
+    return <ChangePasswordScreen />;
   }
 
   return (
@@ -112,10 +97,7 @@ export default function HomeScreen() {
           title="Sign Out"
           variant="outline"
           size="sm"
-          onPress={() => {
-            logout();
-            router.replace('/login');
-          }}
+          onPress={() => logout()}
         />
       </Card>
 
@@ -302,33 +284,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 14,
     color: '#64748B',
-  },
-  guestCard: {
-    width: '100%',
-    maxWidth: 440,
-    padding: 32,
-    alignItems: 'center',
-  },
-  guestIcon: {
-    fontSize: 48,
-    marginBottom: 12,
-  },
-  guestTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  guestSubtitle: {
-    fontSize: 14,
-    color: '#64748B',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  signInBtn: {
-    width: '100%',
   },
   userHeaderCard: {
     flexDirection: 'row',
