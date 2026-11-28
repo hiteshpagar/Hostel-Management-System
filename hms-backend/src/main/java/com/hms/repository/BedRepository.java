@@ -9,8 +9,10 @@ import java.util.Optional;
 
 @Repository
 public interface BedRepository extends JpaRepository<Bed, Long> {
+    List<Bed> findByHostelId(Long hostelId);
     List<Bed> findByRoomId(Long roomId);
     List<Bed> findByHostelIdAndStatus(Long hostelId, BedStatus status);
     Optional<Bed> findByRoomIdAndBedLabel(Long roomId, String bedLabel);
+    long countByHostelId(Long hostelId);
     long countByHostelIdAndStatus(Long hostelId, BedStatus status);
 }
