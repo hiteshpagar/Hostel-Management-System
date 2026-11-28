@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import {
   ApiResponse,
   AuthResponse,
@@ -17,9 +18,31 @@ import {
   User,
 } from '@/types';
 
-// Default API URL (can be customized with EXPO_PUBLIC_API_URL)
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+// Dynamic API URL for Web, Android Emulator, and Physical Devices
+export const getApiBaseUrl = (): string => {
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL;
+  }
+
+  // On Web, localhost is the browser's machine
+  if (Platform.OS === 'web') {
+    return 'http://localhost:8080/api/v1';
+  }
+
+  // On Mobile via Expo Go or Dev client, dynamically use the bundler host IP
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (hostUri) {
+    const ip = hostUri.split(':')[0];
+    return `http://${ip}:8080/api/v1`;
+  }
+
+  // Fallback for standard Android Emulator (where host is 10.0.2.2)
+  if (Platform.OS === 'android') {
+    return 'http://10.0.2.2:8080/api/v1';
+  }
+
+  return 'http://localhost:8080/api/v1';
+};
 
 let authToken: string | null = null;
 let logoutCallback: (() => void) | null = null;
@@ -65,7 +88,7 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const url = `${API_BASE_URL}${endpoint}`;
+  const url = `${getApiBaseUrl()}${endpoint}`;
 
   try {
     const res = await fetch(url, {
